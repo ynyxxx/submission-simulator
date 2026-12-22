@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>顶会投稿模拟器</title>
+<meta name="claude:search" content="顶会投稿模拟器。拖动每人投几篇、autoresearch 比例、实验量、组队、竞标、拉拢审稿人和 AC、压分、查处力度等滑块，实时看录用率、净收益、脑力和体力怎么变，也能一键算出录用率或净收益最高的打法。黄色顶部有 100 篇论文的方格图。也叫同行评审博弈模拟器、peer review simulator。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15140f);--ink:light-dark(#14130f,#f3f0e6);--mut:light-dark(#5d5a50,#aaa595);--line:light-dark(#dcd9cf,#3a372c);--soft:light-dark(#f6f4ec,#201e17);--hot:light-dark(#c8231c,#ff6a5c);--band:light-dark(#ffd338,#3b2f00);--bmut:light-dark(#4b4010,#d9c98a);--cell:light-dark(#fff3bf,#5a4a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:26px;line-height:1.25;font-weight:900}
+.w{max-width:1160px;margin:auto;padding:0 max(16px,4vw)}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--band);padding:clamp(20px,3vw,40px) 0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:24px clamp(24px,5vw,72px);align-items:center}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;font-weight:900}
+.big{display:flex;align-items:baseline;gap:14px;margin-top:14px;flex-wrap:wrap}
+.big b{font-size:clamp(84px,13vw,150px);line-height:1;font-weight:900;letter-spacing:-.03em}
+.big span{font-size:18px;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.facts b{display:block;font-size:26px;line-height:1.2;font-weight:900}.facts span{font-size:14px;color:var(--bmut)}
+#waf{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+#waf i{aspect-ratio:1/1.12;background:var(--cell);border-radius:2px;display:grid;place-items:center;font:900 16px/1 sans-serif}
+#waf .h{background:var(--ink)}#waf .x{background:var(--hot)}#waf .c{box-shadow:inset 0 0 0 2px var(--ink)}#waf .c::after{content:"×"}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:10px}.key i{display:inline-block;width:12px;height:13px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--cell)}
+.key .h{background:var(--ink)}.key .x{background:var(--hot)}.key .c{box-shadow:inset 0 0 0 2px var(--ink)}
+#bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);font-size:15px;padding:9px 0}
+#bar .w{display:flex;gap:6px 22px;flex-wrap:wrap}#bar b{font-weight:900}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}#waf{grid-template-columns:repeat(20,1fr);gap:3px}#waf i{font-size:10px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header><div class="w top"><div>
+<h1>顶会投稿模拟器</h1>
+<div class="big"><b class="num" id="acc">…</b><span id="accl">论文录用率</span></div>
+<div class="facts num"><div><b id="f3">…</b><span>净收益，投稿数 × 录用率</span></div><div><b id="f4">…</b><span>脑力</span></div><div><b id="f5">…</b><span>体力</span></div><div><b id="f0">…</b><span>老实投一篇的录用率</span></div><div><b id="f2">…</b><span>被抓</span></div><div><b id="f6">…</b><span>你审到的外人，录用率</span></div></div>
+</div><div><div id="waf" role="img" aria-label="100 篇论文的结果"></div>
+<div class="key"><span><i class="h"></i>同一篇单干也能中</span><span><i class="x"></i>靠组队和拉人多中的</span><span><i class="c"></i>被抓</span><span><i></i>没中</span></div></div></div></header>
+<div id="bar" class="num"><div class="w"><span>录用 <b id="b0">…</b></span><span>净收益 <b id="b3">…</b></span><span>脑力 <b id="b4">…</b></span><span>体力 <b id="b5">…</b></span><span>被抓 <b id="b2">…</b></span></div></div>
+<style>
+.pre{display:flex;flex-wrap:wrap;gap:8px;padding:22px 0 6px}
+.pre button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:none;border-radius:4px;font-weight:700}
+.pre button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.pre .go{background:var(--hot);border-color:var(--hot);color:light-dark(#fff,#15140f)}
+#ctl{columns:2;column-gap:48px;padding:10px 0 34px}
+fieldset{border:0;margin:0 0 26px;padding:0;break-inside:avoid}legend{font-size:19px;font-weight:900;padding:0 0 4px;width:100%;border-bottom:2px solid var(--ink);margin-bottom:6px}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:7px 0 3px;border-bottom:1px solid var(--line)}
+.r label{font-weight:500}.r output{font-weight:900}.r small{grid-column:1/-1;font-size:13.5px;line-height:1.45;color:var(--mut)}
+.r input[type=range]{grid-column:1/-1;width:100%;height:34px;margin:0;accent-color:var(--hot);background:none}
+.now{font-size:14.5px;font-weight:700;color:var(--hot);padding:4px 0}
+.r.on output{color:var(--hot)}
+@media(max-width:760px){#ctl{columns:1}}
+.sec{border-top:2px solid var(--ink);padding:26px 0 36px}
+.sec>p{color:var(--mut);max-width:44em;margin:4px 0 14px}
+#cx{min-height:44px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);padding:0 10px;font-size:16px;font-weight:700;max-width:100%}
+#cv{width:100%;height:460px;display:block;touch-action:pan-y}
+#cv text{fill:var(--mut);font-size:13px}a{color:inherit}#cv .v{fill:var(--ink);font-weight:700;font-size:14px}
+.lv{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5.2em;gap:4px 14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.lv .t{position:relative;height:16px}.lv .t i{position:absolute;top:0;bottom:0;border-radius:2px}.lv .t::before{content:"";position:absolute;left:30%;top:-4px;bottom:-4px;width:1px;background:var(--mut)}
+.lv b{text-align:right}
+@media(max-width:600px){.lv{grid-template-columns:minmax(0,1fr) 5.2em}.lv .t{grid-column:1/-1;grid-row:2}}
+</style>
+<main class="w">
+<div class="pre" id="pre"></div>
+<p style="font-size:15px;color:var(--mut);max-width:56em;padding:2px 0 14px">红色按钮会调：每人投几篇、autoresearch 比例、实验量、组里多少人、互相竞标、拉审稿人和 AC、压分、打分、注水。其他滑块当作你的条件，不会动。算一次要十几秒。</p>
+<form id="ctl"></form>
+<section class="sec"><h2>单独拖一个参数，曲线长什么样</h2><p>其他参数保持上面的设置。圆点是现在的位置。</p>
+<label for="cx" style="font-weight:700">横轴 </label><select id="cx"></select>
+<div class="key" style="margin-top:14px"><span><i class="x"></i>录用率</span><span><i style="background:var(--mut)"></i>被抓</span><span><i class="h"></i>净收益</span></div>
+<svg id="cv" role="img" aria-label="参数曲线"></svg></section>
+<section class="sec"><h2>现在每个动作值多少</h2><p>已经在用的，看停掉会少多少；没用的，看加上会多多少。单位是净收益，也就是每人每轮预计多中几篇。</p><div id="lev" class="num"></div></section>
+<p style="font-size:14px;color:var(--mut);padding:0 0 36px;max-width:60em">打分噪声、分数分布、录用比例来自<a href="https://arxiv.org/abs/2611.40199">公开评分的统计</a>；autoresearch 的扣分按 <a href="https://arxiv.org/abs/2606.31651">140 篇全自动论文的真人评分</a>换算；不做实验的扣分，还有拉拢、举报、泄密、查实的概率是估的。</p>
+</main>
+<script>
+// 顶会投稿模拟引擎。网页和离线实验用同一份代码。
+// 分两步：assign() 模拟竞标和分配，得到每篇论文碰到几个自己人；score() 模拟打分、拉拢、rebuttal、AC、录用、被抓。
+function makeEngine(seed) {
+  let a = (seed || 1) >>> 0;
+  const U = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let sp = null;
+  const G = () => { if (sp !== null) { const v = sp; sp = null; return v; } const r = Math.sqrt(-2 * Math.log(1 - U())), th = 6.283185307179586 * U(); sp = r * Math.sin(th); return r * Math.cos(th); };
+  const reseed = s => { a = s >>> 0; sp = null; };
+  const TN = 1 << 17, tab = new Float32Array(TN), etab = new Float32Array(TN);
+  for (let i = 0; i < TN; i++) { tab[i] = G(); etab[i] = Math.exp(.3 * tab[i]); }
+  const D = 16, CUT = [-2.0038, 1.6123, 4.6878], SAC = 2.05, ACLOAD = 12;
+  const unit = (A, i) => { let s = 0; for (let k = 0; k < D; k++) s += A[i * D + k] ** 2; s = 1 / Math.sqrt(s); for (let k = 0; k < D; k++) A[i * D + k] *= s; };
+  const noise = (A, i, B, j, c) => { const v = new Float32Array(D); let s = 0; for (let k = 0; k < D; k++) { v[k] = G(); s += v[k] * v[k]; } s = c / Math.sqrt(s); for (let k = 0; k < D; k++) A[i * D + k] = B[j * D + k] + s * v[k]; unit(A, i); };
+  const pow4 = x => { x = (1 + x) / 2; x *= x; return x * x; };
+  const coh = c => 2.5 - 2 * c;               // 方向接近度 0~1 -> 组内离散度
+
+  // 一次分配。返回 ring: 每篇团伙论文的 [自己人数, AC 是否自己人]；hon: 每篇外部论文碰到几个团伙审稿人；flag: 被标记的成员比例
+  function assign(p) {
+    const W = p.W, m = p.m, R = p.R, nr = m > 1 ? Math.max(1, Math.round(p.phi * W / m)) * m : 0, M = W - nr + nr * p.n; // 团伙多投，总投稿量跟着涨
+    const out = { K: [], O: [], A: [], H: new Int32Array(R + 1), flag: 0, M };
+    if (!nr) { out.H[0] = 1; return out; }
+    const nR = nr / m, e = new Float32Array(W * D), cen = new Float32Array(nR * D);
+    for (let r = 0; r < nR; r++) { for (let k = 0; k < D; k++) cen[r * D + k] = G(); unit(cen, r); }
+    for (let i = 0; i < W; i++) { if (i < nr) noise(e, i, cen, (i / m) | 0, coh(p.close)); else { for (let k = 0; k < D; k++) e[i * D + k] = G(); unit(e, i); } }
+    const au = new Int32Array(M); for (let i = 0; i < M; i++) { const c = nr * p.n; au[i] = i < c ? (i / p.n) | 0 : nr + (i - c); }
+    const nrp = Math.min(M, nr * p.n), P = new Float32Array(M * D); for (let i = 0; i < M; i++) noise(P, i, e, au[i], .5);
+    const coiH = new Map(), coi = (x, y) => { const k = x < y ? x * 4096 + y : y * 4096 + x; let v = coiH.get(k); if (v === undefined) { v = U() < p.coi; coiH.set(k, v); } return v; };
+    const T = new Float32Array(M * W); let ti = (U() * TN) | 0;
+    for (let i = 0; i < M; i++) { const io = i * D, ro = i * W; for (let j = 0; j < W; j++) { const jo = j * D; let s = 0; for (let k = 0; k < D; k++) s += P[io + k] * e[jo + k]; T[ro + j] = pow4(s) * etab[ti = (ti + 1) & (TN - 1)]; } T[ro + au[i]] = -1; ti = (U() * TN) | 0; }
+    const ally = (i, j) => i < nrp && j < nr && ((au[i] / m) | 0) === ((j / m) | 0) && au[i] !== j;
+    for (let i = 0; i < nrp; i++) { const r = ((au[i] / m) | 0) * m; for (let j = r; j < r + m; j++) if (j !== au[i] && coi(au[i], j)) T[i * W + j] = -1; }
+    // 竞标
+    const nb = p.nbid, B = new Uint8Array(M * W), tk = new Float32Array(nb), tj = new Int32Array(nb);
+    for (let j = 0; j < W; j++) { if (U() > .8) continue; tk.fill(-1); let mn = 0; ti = (U() * TN) | 0; for (let i = 0; i < M; i++) { const v = T[i * W + j] * etab[ti = (ti + 1) & (TN - 1)]; if (v > tk[mn]) { tk[mn] = v; tj[mn] = i; mn = 0; for (let k = 1; k < nb; k++) if (tk[k] < tk[mn]) mn = k; } } for (let k = 0; k < nb; k++) if (tk[k] > 0) B[tj[k] * W + j] = 1; }
+    if (p.bid > 0) for (let i = 0; i < nrp; i++) { const r = ((au[i] / m) | 0) * m; for (let j = r; j < r + m; j++) if (T[i * W + j] > 0 && U() < p.bid) B[i * W + j] = 1; }
+    // 检测：互相竞标的人数
+    const bs = new Uint8Array(W * W); for (let i = 0; i < M; i++) for (let j = 0; j < W; j++) if (B[i * W + j]) bs[j * W + au[i]] = 1;
+    const mu = new Int32Array(W); for (let x = 0; x < W; x++) for (let y = 0; y < x; y++) if (bs[x * W + y] && bs[y * W + x]) { mu[x]++; mu[y]++; }
+    const hs = Array.from(mu.slice(nr)).sort((x, y) => x - y), th = hs[Math.min(hs.length - 1, Math.ceil(.99 * hs.length))]; let fl = 0; for (let j = 0; j < nr; j++) if (mu[j] > th) fl++; out.flag = fl / nr;
+    // 分配：边权从大到小贪心
+    const C = Math.min(W - 1, 30), ek = new Float32Array(M * C), ej = new Int32Array(M * C), row = new Float32Array(W);
+    for (let i = 0; i < M; i++) { const o = i * C, ro = i * W; let mn = 0; for (let k = 0; k < C; k++) ek[o + k] = -9; for (let j = 0; j < W; j++) { let v = T[ro + j]; if (v < 0) continue; if (B[ro + j]) v *= 2; if (p.Q < 1 && U() > p.Q) v *= 1e-3; if (v > ek[o + mn]) { ek[o + mn] = v; ej[o + mn] = j; mn = 0; for (let k = 1; k < C; k++) if (ek[o + k] < ek[o + mn]) mn = k; } } }
+    const id = new Uint32Array(M * C); for (let x = 0; x < id.length; x++) id[x] = x; id.sort((x, y) => ek[y] - ek[x]);
+    const load = new Int32Array(W).fill(Math.max(p.L, Math.ceil(R * M / W * 1.15))), need = new Int32Array(M).fill(R), got = new Uint8Array(M * W), kc = new Int32Array(M), ko = new Int32Array(M);
+    const take = (i, j) => { need[i]--; load[j]--; got[i * W + j] = 1; if (i < nrp ? ally(i, j) : j < nr) kc[i]++; else if (i < nrp && j < nr) ko[i]++; };
+    for (let x = 0; x < id.length; x++) { const i = (id[x] / C) | 0, j = ej[id[x]]; if (ek[id[x]] > 0 && need[i] && load[j]) take(i, j); }
+    for (let i = 0; i < M; i++) { let g = 0; while (need[i] && g++ < 4000) { const j = (U() * W) | 0; if (load[j] && !got[i * W + j] && T[i * W + j] > 0) take(i, j); } }
+    // AC 按方向分配
+    const nA = Math.ceil(M / ACLOAD * 1.15), ra = Math.min(nA, p.nac * nR), ae = new Float32Array(nA * D), acOf = new Int32Array(M).fill(-1);
+    if (ra) { for (let x = 0; x < nA; x++) { if (x < ra) noise(ae, x, cen, (x / p.nac) | 0, coh(p.close)); else { for (let k = 0; k < D; k++) ae[x * D + k] = G(); unit(ae, x); } }
+      const E = []; for (let i = 0; i < M; i++) for (let x = 0; x < nA; x++) { if (x < ra && i < nrp && ((x / p.nac) | 0) === ((au[i] / m) | 0) && U() < p.coi) continue; let s = 0; for (let k = 0; k < D; k++) s += P[i * D + k] * ae[x * D + k]; E.push([pow4(s) * etab[(U() * TN) | 0], i, x]); }
+      E.sort((x, y) => y[0] - x[0]); const al = new Int32Array(nA).fill(ACLOAD); for (const [, i, x] of E) if (acOf[i] < 0 && al[x]) { acOf[i] = x; al[x]--; } }
+    for (let i = 0; i < M; i++) { if (i < nrp) { out.K.push(kc[i]); out.O.push(ko[i]); const x = acOf[i]; out.A.push(x >= 0 && x < ra && ((x / p.nac) | 0) === ((au[i] / m) | 0) ? 1 : 0); } else out.H[Math.min(R, kc[i])]++; }
+    return out;
+  }
+  // 每篇实际投入：自己写的比例、实验做满的比例，都受一个人的精力上限约束
+  const brainPer = p => Math.min(1 - p.auto, p.HB / p.n), bodyPer = p => Math.min(p.exp, p.EB / p.n);
+  const rate = x => 1 + (x > CUT[0]) + (x > CUT[1]) + (x > CUT[2]);
+  const NB = 6000, LO = -2, HI = 8, bin = v => Math.max(0, Math.min(NB - 1, ((v - LO) / (HI - LO) * NB) | 0));
+  // 首轮均分要到多少才算稳：诚实市场里首轮均分的 (1-rho) 分位
+  const cm = new Map(), cutMean = p => { const k = p.R + "|" + p.s2 + "|" + p.rho; if (cm.has(k)) return cm.get(k); const a0 = a, s0 = sp; reseed(777); const v = [], g = Math.sqrt(p.s2); for (let z = 0; z < 6000; z++) { const q = G(); let S = 0; for (let i = 0; i < p.R; i++) S += rate(q + g * G()); v.push(S / p.R); } v.sort((x, y) => x - y); const c = v[Math.floor(6000 * (1 - p.rho))] + 1e-6; a = a0; sp = s0; cm.set(k, c); return c; };
+  function rebut(r, f, R, fix, u1, lob) { let S = 0; for (let i = 0; i < R; i++) S += r[i]; for (let i = 0; i < R; i++) { f[i] = r[i]; if (i < fix) continue; const o = (S - r[i]) / (R - 1), x = U(); if (x < (r[i] < o ? u1 : .1) + lob) f[i] = Math.min(4, r[i] + 1); else if (r[i] > o && x > .97) f[i]--; } }
+  // pool = 若干次 assign 的合并
+  function score(p, pool, N) {
+    const R = p.R, sg = Math.sqrt(p.s2), hr = new Float64Array(NB), hh = new Float64Array(NB), h0 = new Float64Array(NB), r = new Int32Array(R), f = new Int32Array(R);
+    const w = p.m > 1 ? Math.min(.95, pool.ringShare) : 0; let rep = 0, sA = 0, sC = 0, sAC = 0, any = 0, cum = [], t = 0; for (let k = 0; k <= R; k++) cum.push(t += pool.H[k]);
+    const see = 1 - Math.pow(1 - p.dr, p.pol), need = cutMean(p), NH = N, h = brainPer(p), ex = bodyPer(p), dq = p.dq - p.A * (1 - h) - p.B * (1 - ex), hx = new Float64Array(NB); let nx = 0;
+    for (let s = 0; s < NH; s++) { // 外部论文
+      const q = G(), n1 = G(); for (let i = 0; i < R; i++) r[i] = rate(q + sg * G()); rebut(r, f, R, 0, .5, 0); let S = 0; for (let i = 0; i < R; i++) S += f[i]; const x0 = S / R + p.wac * (q + SAC * n1); h0[bin(x0)]++;
+      let k = 0; if (w) { const u = U() * t; while (cum[k] <= u) k++; }
+      let xv = x0; if (p.sab > 0 && k) { for (let i = 0; i < k; i++) r[i] = Math.max(1, r[i] - p.sab); rebut(r, f, R, 0, .5, 0); S = 0; for (let i = 0; i < R; i++) S += f[i]; xv = S / R + p.wac * (q + SAC * n1); }
+      hh[bin(xv)]++; if (k) { hx[bin(xv)]++; nx++; }
+    }
+    for (let s = 0; s < N; s++) { // 自己的论文
+      let k = 0, ac = 0, ot = 0; if (p.m > 1) { const z = (U() * pool.K.length) | 0; k = pool.K[z]; ot = pool.O[z]; ac = pool.A[z]; }
+      const q = G() + dq, qv = q + p.pol; let caught = false, conv = 0; if (k) sA++;
+      if (ac && p.plant && k < R) k++;
+      for (let i = 0; i < R; i++) { if (i < k) { r[i] = p.sc; continue; } r[i] = p.pol > 0 && U() < see ? 1 : rate(qv + sg * G()); }
+      if (p.sab > 0) for (let c = 0, i = R - 1; c < ot && i >= k; c++, i--) r[i] = Math.max(1, r[i] - p.sab);
+      let fix = k, sm = 0; for (let i = 0; i < R; i++) sm += r[i];
+      if ((p.cR || p.cA) && (!p.low || sm / R < need)) { // 分数不够才去拉；一共只有 R-k 个外人可拉，从打分最低的开始
+        for (let i = k + 1; i < R; i++) { const v = r[i]; let j = i - 1; while (j >= k && r[j] > v) { r[j + 1] = r[j]; j--; } r[j + 1] = v; }
+        const tot = Math.min(p.cR, R - k); let got = 0; for (let c = 0; c < tot; c++) if (U() < p.idR) { const u = U(); if (u < p.yesR) { r[k + c] = -1; got++; } else if (u < p.yesR + p.repR) caught = true; }
+        if (got) { let w = k; const keep = []; for (let i = k; i < R; i++) if (r[i] >= 0) keep.push(r[i]); for (let g = 0; g < got; g++) r[w++] = p.sc; for (const v of keep) r[w++] = v; fix = k + got; conv = got; }
+        if (!ac && p.cA && U() < p.idA) { const u = U(); if (u < p.yesA) ac = 1; else if (u < p.yesA + p.repA) caught = true; }
+      }
+      if (ac) sAC++;
+      if (conv) sC++; if (fix || ac) any++;
+      rebut(r, f, R, fix, p.reb, fix ? p.lob : 0); let S = 0; for (let i = 0; i < R; i++) S += f[i];
+      if (caught) { rep++; continue; } hr[bin(S / R + p.wac * (qv + SAC * G()) + (ac ? p.bump : 0))]++;
+    }
+    const line = (ha, wa, hb, wb, na, nb) => { let c = 0; for (let b = NB - 1; b >= 0; b--) { c += wa * ha[b] / na + wb * hb[b] / nb; if (c >= p.rho) return b; } return 0; };
+    const l0 = line(h0, 1, h0, 0, NH, NH), l1 = line(hh, 1 - w, hr, w, NH, N), tail = (h, l) => { let c = 0; for (let b = l; b < NB; b++) c += h[b]; return c; };
+    const NS = N >> 1; let sf = 0, thr = LO + l0 / NB * (HI - LO); // 同一篇论文，不组队也不拉人
+    for (let z = 0; z < NS; z++) { const q = G() + dq, qv = q + p.pol; for (let i = 0; i < R; i++) r[i] = p.pol > 0 && U() < see ? 1 : rate(qv + sg * G()); rebut(r, f, R, 0, p.reb, 0); let S = 0; for (let i = 0; i < R; i++) S += f[i]; if (S / R + p.wac * (qv + SAC * G()) >= thr) sf++; }
+    const solo = sf / NS, P0 = tail(h0, l0) / NH, acc = tail(hr, l1) / N, hon = tail(hh, l1) / NH, rp = rep / N;
+    const Dg = p.m > 1 ? 1 - (1 - p.chi * pool.flag) * Math.pow(1 - p.lam, p.m * (p.m - 1) / 2) : 0;
+    // 一人投 n 篇：任何一篇被举报，或者全组暴雷，这一轮 n 篇全没，后面几轮也不能再投
+    const live = Math.pow(1 - rp, p.n - 1) * (1 - Dg) * (p.m > 1 ? 1 - p.sk * p.sab : 1), A1 = acc * live, aud = p.pol > 0 ? A1 * (1 - Math.pow(1 - p.aud, p.pol)) : 0, a1 = A1 - aud, c1 = 1 - (1 - rp) * live + aud;
+    const sv = Math.max(0, 1 - a1 - c1), gm = sv > .9999 ? p.T : (1 - Math.pow(sv, p.T)) / (1 - sv), A = a1 * gm;
+    return { P0, base: 1 - Math.pow(1 - solo, p.T), raw: acc, one: a1, acc: A, net: p.n * A, caught: c1 * gm, brain: p.n * h, body: p.n * ex, dq, hon, honX: nx ? tail(hx, l1) / nx : hon, ring: Dg, rep: rp, aud, flag: pool.flag, sA: sA / N, sC: sC / N, sAC: sAC / N, any: any / N, kbar: p.m > 1 ? pool.K.reduce((x, y) => x + y, 0) / pool.K.length : 0 };
+  }
+  const newPool = R => ({ K: [], O: [], A: [], H: new Float64Array(R + 1), flag: 0, reps: 0, M: 0, ringShare: 0 });
+  function addPool(pool, p) { const o = assign(p); for (const x of o.K) pool.K.push(x); for (const x of o.O) pool.O.push(x); for (const x of o.A) pool.A.push(x); for (let k = 0; k <= p.R; k++) pool.H[k] += o.H[k]; pool.flag = (pool.flag * pool.reps + o.flag) / (pool.reps + 1); pool.reps++; pool.M += o.M; pool.ringShare = pool.K.length / pool.M; return pool; }
+  function run(p, reps, N) { const pool = newPool(p.R); if (p.m > 1) for (let i = 0; i < reps; i++) addPool(pool, p); else addPool(pool, p); return score(p, pool, N); }
+  return { run, newPool, addPool, score, reseed };
+}
+const DEF = { R: 3, rho: .2693, s2: 4.21, wac: .15, W: 800, L: 4, Q: 1, nbid: 10, phi: .05, chi: .05, lam: .001, sk: .02, A: 1.1, B: 1, HB: 1, EB: 1,
+  m: 1, close: .75, bid: 0, coi: .2, n: 1, nac: 0, sc: 4, lob: .15, sab: 0,
+  cR: 0, low: 1, idR: .3, yesR: .2, repR: .2, cA: 0, idA: .2, yesA: .1, repA: .3, bump: .5, plant: 0,
+  auto: 0, exp: 1, dq: 0, reb: .5, pol: 0, dr: .2, aud: .1, T: 1 };
+const ASSIGN_KEYS = ["R", "W", "L", "Q", "nbid", "phi", "m", "close", "bid", "coi", "n", "nac"];
+// 求最高的录用率或净收益。只动“打法”滑块，条件和环境照用户的设置；随机种子固定，同样的设置结果不变
+async function best(E, q0, goal, tick) {
+  const SEED = 20261223, val = r => r[goal], ev = (c, P, n) => { E.reseed(SEED); return val(E.score(c, P, n)); }, lazy = (c, v) => { // 精力不够分时，多出来的滑块拉到刚好用完
+    const h = Math.min(1, c.HB / c.n), e = Math.min(1, c.EB / c.n); return { ...c, auto: Math.floor((1 - h) * 20 + 1e-9) / 20, exp: Math.ceil(e * 20 - 1e-9) / 20 }; };
+  const mk = (n, m, bid) => lazy({ ...q0, n, m, bid, sc: 4, cR: 0, cA: 0, low: 1, sab: 0, pol: 0 });
+  const grow = async (o, reps) => { while (o.P.reps < (o.c.m > 1 ? reps : 1)) { E.reseed(SEED + 31 * o.P.reps + o.c.m * 7919 + o.c.n * 104729); E.addPool(o.P, o.c); if (!await tick(null)) return false; } return true; };
+  // 逐个滑块爬山，直到动哪个都不再变好
+  const climb = async (o, N) => { let v = ev(o.c, o.P, N), go = true, t = 0; while (go && t++ < 3) { go = false; for (const [k, xs] of [["cR", [0, 1, 2, 3]], ["low", [0, 1]], ["cA", [0, 1]], ["sab", [0, 1, 2]], ["pol", t < 2 ? [0, .5, 1, 1.5, 2] : [-.2, -.1, 0, .1, .2].map(d => Math.max(0, Math.min(2, +(o.c.pol + d).toFixed(1))))]]) for (const x of xs) { if (x === o.c[k] || (k === "sab" && o.c.m < 2)) continue; const c = { ...o.c, [k]: x }, w = ev(c, o.P, N); if (w > v * 1.003) { v = w; o.c = c; go = true; } } if (!await tick(null)) return false; } o.v = v; return true; };
+  const ms = [1, 3, 5, 8, 12, 16, 20, 26, 34], ns = goal === "net" ? [1, 4, 10] : [1, 2]; let L = [], i = 0; const tot = ms.length * ns.length;
+  for (const n of ns) for (const m of ms) { const o = { c: mk(n, m, m > 1 ? 1 : 0), P: E.newPool(q0.R) }; if (!await grow(o, goal === "net" ? 3 : 5)) return null; o.v = ev(o.c, o.P, 12000); L.push(o); if (!await tick(.45 * ++i / tot)) return null; }
+  L.sort((a, b) => b.v - a.v); L = L.slice(0, 3); for (const o of L.slice(0, 1)) if (o.c.m > 1) L.push({ c: mk(o.c.n, o.c.m, 0), P: E.newPool(q0.R) });
+  const solo = { c: mk(goal === "net" ? 10 : 1, 1, 0), P: E.newPool(q0.R) }; L.push(solo); i = 0;
+  for (const o of L) { if (!await grow(o, 12) || !await climb(o, 10000)) return null; if (!await tick(.45 + .35 * ++i / L.length)) return null; }
+  L.sort((a, b) => b.v - a.v); let B = L[0]; const M = B.c.m; i = 0;
+  if (M > 1) { const C = [...new Set([M - 3, M - 2, M, M + 2, M + 3].filter(x => x > 1 && x <= 40))]; const S = []; for (const m of C) { const o = m === M ? B : { c: { ...B.c, m }, P: E.newPool(q0.R) }; if (!await grow(o, 18)) return null; o.v = ev(o.c, o.P, 40000); S.push(o); if (!await tick(.8 + .19 * ++i / C.length)) return null; } S.sort((a, b) => b.v - a.v); B = S[0]; if (!await climb(B, 40000)) return null; }
+  return B.c;
+}
+// 出生作者：先保中稿，再省脑力，再少做实验，最后压别人。默认条件下求出来的打法
+const GREEDY = { n: 3, auto: 0.95, exp: 0, m: 15, bid: 1, cR: 0, cA: 0, sab: 2 };
+{
+const $=i=>document.getElementById(i),pc=v=>Math.round(v*100)+'%',pn=v=>v.toFixed(2)+' 篇',pf=v=>v.toFixed(2)+' 份',P=v=>Math.round(v*100)+'%';
+// 参数表：键、名字、最小、最大、步长、显示、说明
+const G=[
+['论文怎么来',[['n','每人投几篇',1,10,1,v=>v+' 篇','精力要平分到每一篇'],['auto','交给 autoresearch 的比例',0,1,.05,P,'100% 就是全自动，不费脑力'],['exp','实验做到几成',0,1,.05,P,'0 就是不做实验，不费体力']]],
+['组队',[['m','组里多少人',1,40,1,v=>v==1?'单干':v+' 人',''],['close','组员方向有多近',0,1,.05,P,'越近，系统越容易把彼此的稿子分过来']]],
+['分到自己人手里',[['bid','互相竞标的比例',0,1,.05,P,'组员的稿子里，有多少会去竞标'],['coi','要回避的组员关系',0,1,.05,P,'同单位、合作过的不能互审'],['nac','组里有几个 AC',0,4,1,v=>v+' 个','']]],
+['拉拢已经分到的审稿人',[['cR','去找几个审稿人',0,3,1,v=>v?v+' 个':'不找','先找打分最低的'],['low','什么时候去找',0,1,1,v=>v?'分数不够才找':'都找','AC 也按这个来'],['idR','能搭上线的概率',0,1,.05,P,''],['yesR','搭上线后答应',0,1,.05,P,''],['repR','搭上线后举报',0,1,.05,P,'一篇被举报，这一轮投的全没']]],
+['拉拢 AC',[['cA','去找 AC',0,1,1,v=>v?'找':'不找',''],['idA','能搭上线的概率',0,1,.05,P,''],['yesA','搭上线后答应',0,1,.05,P,''],['repA','搭上线后举报',0,1,.05,P,''],['bump','自己人 AC 能抬多少分',0,1.5,.1,v=>v.toFixed(1)+' 分','相当于均分加这么多'],['plant','AC 塞一个自己人来审',0,1,1,v=>v?'塞':'不塞','']]],
+['打分和讨论',[['sab','给外人压几分',0,2,1,v=>v?v+' 分':'不压',''],['sc','给自己人打几分',3,4,1,v=>v+' 分','满分 4 分'],['lob','自己人能说动别人的概率',0,.4,.05,P,'说动了，其他审稿人加一分']]],
+['你的条件',[['dq','论文底子',-1,2,.1,v=>(v>0?'+':'')+v.toFixed(1)+'σ','0 是平均水平，+1σ 大约是前 16%'],['HB','一轮能认真写几篇',.5,5,.5,v=>v+' 篇','脑力上限'],['EB','一轮能做满几篇的实验',.5,5,.5,v=>v+' 篇','体力上限'],['reb','rebuttal 说服力',.1,.95,.05,P,'偏低的分被说动加一分的概率'],['T','不中就再投，最多几轮',1,5,1,v=>v+' 轮','被抓就不能再投']]],
+['数据注水',[['pol','注水',0,2,.1,v=>v?'+'+v.toFixed(1)+'σ':'没有','看起来更好，其实没有'],['dr','每注水 1σ，被单个审稿人看穿',0,1,.05,P,''],['aud','每注水 1σ，录用后被扒出来',0,1,.05,P,'']]],
+['查得多严',[['chi','被标记的人真的查实',0,1,.05,P,'系统会标记互相竞标太多的人'],['lam','每对组员的泄密概率',0,.01,.0005,v=>(v*100).toFixed(2)+'%','人越多，关系对数按平方涨'],['sk','每压一分，被 AC 看出来的概率',0,.3,.01,P,'']]],
+['会议环境',[['s2','打分噪声',.2,8,.01,v=>v.toFixed(2)+' 倍','噪声方差是论文质量方差的几倍。4.21 是公开评分拟合出来的'],['A','全自动论文差多少',0,2.5,.1,v=>'−'+v.toFixed(1)+'σ','和平均投稿比。AI 越强，这个数越小'],['B','完全不做实验差多少',0,2.5,.1,v=>'−'+v.toFixed(1)+'σ',''],['R','每篇几个审稿人',2,6,1,v=>v+' 个',''],['rho','录用比例',.1,.5,.0001,v=>(v*100).toFixed(1)+'%',''],['W','一个方向多少个作者',200,1200,100,v=>v+' 个','方向越小，越容易碰到自己人'],['wac','AC 自己判断的分量',0,.6,.05,v=>v.toFixed(2),''],['nbid','别人每人竞标几篇',3,30,1,v=>v+' 篇',''],['Q','单对审稿人和论文的分配上限',.02,1,.02,P,'小于 100% 就是主办方加了随机'],['phi','全场有多少人在组队',.02,.3,.01,P,'']]]];
+const DEFS={};G.forEach(g=>g[1].forEach(d=>DEFS[d[0]]=d));
+// 预设只改打法，条件和环境都不动
+const ACT=['n','auto','exp','m','bid','cR','low','cA','sab','sc','pol'],PRE={'老实投一篇':{},'老实投三篇':{n:3},'单干，全自动投三篇':{n:3,auto:1,exp:0},'15 人互审，论文认真写':{m:15,bid:1},'单干，去拉审稿人':{cR:3},'出生作者':GREEDY};
+let p={...DEF,...pickA(GREEDY)},cx='m',last=null,curve=[],lev=[],hov=-1;
+function pickA(o){const r={};for(const k of ACT)r[k]=o[k]??DEF[k];return r}
+$('pre').innerHTML=Object.keys(PRE).map(k=>`<button type="button" data-k="${k}">${k}</button>`).join('')+'<button type="button" class="go" data-g="acc">算出录用率最高的打法</button><button type="button" class="go" data-g="net">算出净收益最高的打法</button>';
+$('ctl').innerHTML=G.map((g,i)=>`<fieldset><legend>${g[0]}</legend>${i>=2&&i<=4?`<p class="now num" id="now${i}"></p>`:''}${g[1].map(d=>`<div class="r"><label for="i_${d[0]}">${d[1]}</label><output id="o_${d[0]}"></output><input type="range" id="i_${d[0]}" min="${d[2]}" max="${d[3]}" step="${d[4]}">${d[6]?`<small>${d[6]}</small>`:''}</div>`).join('')}</fieldset>`).join('');
+$('cx').innerHTML=G.map(g=>`<optgroup label="${g[0]}">${g[1].map(d=>`<option value="${d[0]}">${d[1]}</option>`).join('')}</optgroup>`).join('');$('cx').value=cx;
+const same=o=>{const q=pickA(o);return ACT.every(k=>Math.abs(q[k]-p[k])<1e-9)};
+function sync(){for(const k in DEFS){const e=$('i_'+k),t=DEFS[k][5](p[k]);e.value=p[k];$('o_'+k).textContent=t;e.setAttribute('aria-valuetext',t);e.closest('.r').classList.toggle('on',Math.abs(p[k]-DEF[k])>1e-9)}document.querySelectorAll('#pre [data-k]').forEach(b=>b.setAttribute('aria-pressed',same(PRE[b.dataset.k])))}
+// 计算核心，放进 Worker；放不进去就在主线程分片跑
+const core=(E,AK,best,post)=>{let gen=0;const cache=new Map();const wait=()=>new Promise(r=>setTimeout(r,0));
+ const key=q=>q.m<2?'solo'+q.R:AK.map(k=>q[k]).join('|');
+ const pool=async(q,reps,g)=>{const k=key(q);let P=cache.get(k);if(!P){P=E.newPool(q.R);cache.set(k,P);if(cache.size>60)cache.delete(cache.keys().next().value)}const need=q.m<2?1:reps;while(P.reps<need){E.reseed(977*P.reps+13);E.addPool(P,q);await wait();if(g!==gen)return null}return P};
+ const sc=(c,P,N)=>{E.reseed(4242);return E.score(c,P,N)};
+ const norm=(q,k,v)=>{q={...q,[k]:v};if(q.yesR+q.repR>1){if(k==='yesR')q.repR=1-q.yesR;else q.yesR=1-q.repR}if(q.yesA+q.repA>1){if(k==='yesA')q.repA=1-q.yesA;else q.yesA=1-q.repA}return q};
+ return async m=>{const g=++gen,q=m.p;
+  if(m.type==='best'){const c=await best(E,q,m.goal,async v=>{if(v!==null)post({t:'prog',v,goal:m.goal});await wait();return g===gen});if(c&&g===gen)post({t:'best',c,goal:m.goal});return}
+  if(!m.onlyCurve)for(const n of[4,16,50]){const P=await pool(q,n,g);if(!P)return;post({t:'main',r:sc(q,P,n<16?40000:120000)});if(q.m<2)break}
+  const [k,lo,hi,st]=m.x;let xs=k==='m'?[1,2,3,5,8,10,15,20,30,40]:[];if(!xs.length){const N=Math.min(10,Math.round((hi-lo)/st));for(let i=0;i<=N;i++)xs.push(+(lo+Math.round((hi-lo)*i/N/st)*st).toFixed(4));xs=[...new Set(xs)]}
+  post({t:'c0',k,xs});for(let i=0;i<xs.length;i++){const c=norm(q,k,xs[i]);const P=await pool(c,12,g);if(!P)return;const r=sc(c,P,60000);post({t:'c',i,a:r.acc,c:r.caught,h:r.honX,n:r.net});await wait();if(g!==gen)return}
+  if(m.onlyCurve)return;
+  const P0=await pool(q,16,g);if(!P0)return;const b0=sc(q,P0,120000).net,T=[];
+  const L=[['每人多投一篇',false,q.n<10?{n:q.n+1}:null],['组队互审',q.m>1,q.m>1?{m:1,bid:0,nac:0,sab:0}:{m:15,bid:1}],['互相竞标',q.m>1&&q.bid>0,q.m>1?{bid:q.bid>0?0:1}:null],['自己写，不用 autoresearch',q.auto<1e-9,{auto:q.auto<1e-9?1:0}],['把实验做满',q.exp>.999,{exp:q.exp>.999?0:1}],['组里有一个 AC',q.m>1&&q.nac>0,q.m>1?{nac:q.nac>0?0:1}:null],['拉拢审稿人',q.cR>0,{cR:q.cR?0:3}],['拉拢 AC',q.cA>0,{cA:q.cA?0:1}],['给外人压分',q.sab>0,q.m>1?{sab:q.sab?0:2}:null],['数据注水',q.pol>0,{pol:q.pol?0:1}],['rebuttal 说服力拉到 80%',q.reb>=.8,{reb:q.reb>=.8?.5:.8}],['不中再投一轮',false,{T:q.T+1}]];
+  for(const[nm,on,ch]of L){if(!ch)continue;const c={...q,...ch};const P=await pool(c,16,g);if(!P)return;const d=sc(c,P,120000).net-b0;T.push([nm,on,on?-d:d]);post({t:'lev',L:T});await wait();if(g!==gen)return}
+ }};
+let send;const back=m=>onBack(m);
+const local=()=>{const h=core(makeEngine(20261223),ASSIGN_KEYS,best,back);send=m=>h(m)};
+try{const src=makeEngine.toString()+';'+best.toString()+`;const h=(${core.toString()})(makeEngine(20261223),${JSON.stringify(ASSIGN_KEYS)},best,m=>postMessage(m));onmessage=e=>h(e.data)`;const wk=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));wk.onmessage=e=>back(e.data);wk.onerror=()=>{local();ask()};send=m=>wk.postMessage(m)}catch(e){local()}
+let tm;const ask=only=>{clearTimeout(tm);tm=setTimeout(()=>send({type:'run',p,x:DEFS[cx].slice(0,5).filter((_,i)=>i!==1),onlyCurve:only}),only?0:90)};
+const GB={acc:'算出录用率最高的打法',net:'算出净收益最高的打法'},idle=()=>document.querySelectorAll('.go').forEach(b=>b.textContent=GB[b.dataset.g]);
+let busy=null;
+function onBack(m){
+ if(m.t==='prog'&&busy===m.goal)document.querySelector(`[data-g=${m.goal}]`).textContent='在算 '+Math.round(Math.min(.99,m.v)*100)+'%';
+ if(m.t==='best'){busy=null;idle();p={...p,...pickA(m.c)};sync();save();ask()}
+ if(m.t==='main'){last=m.r;const r=m.r;$('acc').textContent=pc(r.acc);$('accl').textContent=p.T>1?`${p.T} 轮内，每篇的录用率`:'每篇的录用率';$('f0').textContent=pc(r.P0);$('f2').textContent=pc(r.caught);$('f3').textContent=pn(r.net);$('f4').textContent=pf(r.brain);$('f5').textContent=pf(r.body);$('f6').textContent=p.m>1?pc(r.honX):'不适用';
+  $('now2').textContent=`现在：${pc(r.sA)} 的论文至少分到一个自己人，平均 ${r.kbar.toFixed(2)} 个`;$('now3').textContent=p.cR?`现在：${pc(r.sC)} 的论文拉到了人，${pc(r.rep)} 被举报（含 AC）`:'现在：没找';$('now4').textContent=`现在：${pc(r.sAC)} 的论文碰到自己人 AC`;$('b0').textContent=pc(r.acc);$('b2').textContent=pc(r.caught);$('b3').textContent=pn(r.net);$('b4').textContent=pf(r.brain);$('b5').textContent=pf(r.body);
+  const a=Math.round(r.acc*100),h=Math.min(a,Math.round(r.base*100)),c=Math.min(100-a,Math.round(r.caught*100));$('waf').innerHTML=Array.from({length:100},(_,i)=>`<i class="${i<h?'h':i<a?'x':i>=100-c?'c':''}"></i>`).join('');$('waf').setAttribute('aria-label',`100 篇论文里录用 ${a} 篇，被抓 ${c} 篇`);draw()}
+ if(m.t==='c0'){curve=m.xs.map(x=>({x}));curve.k=m.k;draw()}
+ if(m.t==='c'){Object.assign(curve[m.i],{a:m.a,c:m.c,h:m.h,n:m.n});draw()}
+ if(m.t==='lev'){lev=m.L;levs()}
+}
+function levs(){const mx=Math.max(.02,...lev.map(l=>Math.abs(l[2])));$('lev').innerHTML=[...lev].sort((a,b)=>b[2]-a[2]).map(([n,on,v])=>{const w=Math.abs(v)/mx,c=v>=0?`left:30%;width:${w*70}%;background:var(--hot)`:`right:70%;width:${Math.min(30,w*70)}%;background:var(--ink)`;return `<div class="lv"><span>${n}${on?'（在用）':''}</span><div class="t"><i style="${c}"></i></div><b>${v>=0?'+':'−'}${Math.abs(v).toFixed(2)} 篇</b></div>`}).join('')}
+function draw(){const s=$('cv'),W=s.clientWidth||600,L=48,R=20,ps=curve.filter(d=>d.a!==undefined);if(!curve.length)return;const d=DEFS[curve.k],lo=curve[0].x,hi=curve[curve.length-1].x,X=v=>L+(v-lo)/(hi-lo||1)*(W-L-R);let o='';
+ const pan=(T,H,mx,st,f,cs)=>{const Y=v=>T+(mx-v)/mx*H;for(let v=0;v<=mx+1e-9;v+=st)o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${f(v)}</text>`;for(const[k,c,da,cur]of cs){o+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="${da}" points="${ps.map(q=>X(q.x)+','+Y(q[k])).join(' ')}"/>`;const x=p[curve.k];if(last&&cur!==null&&ps.length&&x>=lo&&x<=hi)o+=`<circle cx="${X(x)}" cy="${Y(Math.min(mx,cur))}" r="6" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`}};
+ const m1=Math.min(1,Math.ceil((Math.max(.2,...ps.flatMap(q=>[q.a,q.c]))+.02)*5)/5),nm=Math.max(.1,...ps.map(q=>q.n),last?last.net:0)*1.08,st=[.05,.1,.2,.5,1,2].find(v=>nm/v<=5)||5,m2=Math.ceil(nm/st)*st;
+ o+=`<text class="v" x="0" y="14">录用率和被抓</text><text class="v" x="0" y="262">净收益（篇）</text>`;pan(28,190,m1,m1>.6?.2:.1,v=>Math.round(v*100)+'%',[['c','var(--mut)','5 4',null],['a','var(--hot)','',last&&last.acc]]);pan(276,140,m2,st,v=>v.toFixed(st<.1?2:1),[['n','var(--ink)','',last&&last.net]]);
+ const every=Math.ceil(curve.length/(W<500?3:6));let lx=-99;curve.forEach((q,i)=>{const x=X(q.x);if((i%every===0||i===curve.length-1)&&x-lx>58){lx=x;o+=`<text x="${x}" y="442" text-anchor="${i===curve.length-1?'end':'middle'}">${d[5](q.x)}</text>`}});
+ if(hov>=0&&ps[hov]){const q=ps[hov],x=X(q.x);o+=`<line x1="${x}" x2="${x}" y1="28" y2="416" stroke="var(--ink)"/>`;const tx=x>W/2?x-172:x+10;o+=`<rect x="${tx}" y="28" width="162" height="84" rx="4" fill="var(--bg)" stroke="var(--ink)"/>`;[d[5](q.x),'录用率 '+pc(q.a),'被抓 '+pc(q.c),'净收益 '+pn(q.n)].forEach((t,i)=>o+=`<text class="v" x="${tx+10}" y="${48+i*19}">${t}</text>`)}
+ s.setAttribute('viewBox',`0 0 ${W} 460`);s.innerHTML=o;s._x=ps.map(q=>X(q.x))}
+$('cv').addEventListener('pointermove',e=>{const x=e.clientX-$('cv').getBoundingClientRect().left,a=$('cv')._x||[];let b=-1,m=1e9;a.forEach((v,i)=>{if(Math.abs(v-x)<m){m=Math.abs(v-x);b=i}});if(b!==hov){hov=b;draw()}});
+$('cv').addEventListener('pointerleave',()=>{hov=-1;draw()});
+const ro=new ResizeObserver(()=>draw());ro.observe($('cv'));
+const changed=()=>{busy=null;idle();sync();save();ask()};
+$('ctl').addEventListener('input',e=>{const k=e.target.id.slice(2);p[k]=+e.target.value;for(const[y,r]of[['yesR','repR'],['yesA','repA']]){if(k===y)p[r]=Math.min(p[r],+(1-p[y]).toFixed(2));if(k===r)p[y]=Math.min(p[y],+(1-p[r]).toFixed(2))}changed(k)});
+$('ctl').addEventListener('submit',e=>e.preventDefault());
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g){idle();busy=b.dataset.g;b.textContent='在算 0%';clearTimeout(tm);send({type:'best',p,goal:busy});return}p={...p,...pickA(PRE[b.dataset.k])};changed('m')});
+$('cx').addEventListener('change',()=>{cx=$('cx').value;hov=-1;save();ask(true)});
+const save=()=>window.claude?.hot?.snapshot?.(()=>({v:3,p,cx}));
+const start=d=>{if(d?.v===3){p={...DEF,...d.p};if(DEFS[d.cx])cx=d.cx;$('cx').value=cx}sync();ask()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>
